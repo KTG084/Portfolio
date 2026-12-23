@@ -17,7 +17,7 @@
 .text-type--hero {
   font-weight: 400;        /* bold */
   color: white;            /* fallback color */
-  font-size: 2.5rem;       /* optional */
+  font-size: clamp(1.25rem, 2.6vw, 2.5rem);
 }
 
 .text-type--hero .text-type__content {

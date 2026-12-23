@@ -1,113 +1,40 @@
 "use client";
 
+import Image from "next/image";
+import { MoveRight, ShieldHalf } from "lucide-react";
 import WindowControl from "@/components/WindowControl";
 import WindowWrapper from "@/HOC/WindowWrapper";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  MoveRight,
-  PanelLeft,
-  Plus,
-  Search,
-  Share,
-  ShieldHalf,
-} from "lucide-react";
-import Image from "next/image";
+import { posts, profile } from "@/data/portfolio";
 
-const blogPosts = [
-  {
-    id: 1,
-    date: "Aug 8, 2025",
-    title:
-      "Building a Hybrid ATS Resume Reviewer with LangChain, FastAPI, and Gemini",
-    image: "/images/blog1.png",
-    link: "https://github.com/ktg084",
-  },
-  {
-    id: 2,
-    date: "Sep 12, 2025",
-    title:
-      "Shipping a Course Marketplace: Razorpay, NextAuth, and Prisma in Production",
-    image: "/images/blog2.png",
-    link: "https://github.com/ktg084",
-  },
-  {
-    id: 3,
-    date: "May 20, 2025",
-    title:
-      "Instagram-Style Instant Uploads: ImageKit + Next.js 15 for 1GB Files",
-    image: "/images/blog3.png",
-    link: "https://github.com/ktg084",
-  },
-];
+const Safari = () => (
+  <>
+    <div className="window-header">
+      <WindowControl target="safari" />
+      <p className="address">
+        <ShieldHalf size={14} aria-hidden />
+        {new URL(profile.siteUrl).host}/blog
+      </p>
+      <span className="w-14 max-sm:hidden" />
+    </div>
 
-const Safari = () => {
-  return (
-    <>
-      {/* HEADER */}
-      <div id="window-header">
-        <WindowControl target="safari" />
-        <PanelLeft className="ml-10 icon" />
-
-        <div className="flex items-center gap-1 ml-5">
-          <ChevronLeft className="icon" />
-          <ChevronRight className="icon" />
-        </div>
-
-        <div className="flex-1 flex-center gap-3">
-          <ShieldHalf className="icon" />
-
-          <div className="search">
-            <Search className="icon" />
-
-            <input
-              type="text"
-              placeholder="Search or enter website name"
-              className="flex-1"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-5">
-          <Share className="icon" />
-          <Plus className="icon" />
-          <Copy className="icon" />
-        </div>
-      </div>
-
-      {/* BLOG CONTENT */}
+    <div className="window-body">
       <div className="blog">
         <h2>My Developer Blog</h2>
-
-        <div className="space-y-8">
-          {blogPosts.map(({ id, image, title, date, link }) => (
-            <div key={id} className="blog-post">
-              <div className="col-span-2">
-                <Image
-                  src={image}
-                  alt={title}
-                  width={400}
-                  height={250}
-                />
-              </div>
-
-              <div className="content">
-                <p>{date}</p>
-                <h3>{title}</h3>
-                <a href={link} target="_blank" rel="noopener noreferrer">
-                  Check out the full post{" "}
-                  <MoveRight className="icon-hover" />
-                </a>
-              </div>
+        {posts.map(({ image, title, date, link }) => (
+          <article key={title}>
+            <Image src={image} alt="" width={120} height={120} />
+            <div>
+              <p>{date}</p>
+              <h3>{title}</h3>
+              <a href={link} target="_blank" rel="noopener noreferrer">
+                See the code on GitHub <MoveRight size={16} />
+              </a>
             </div>
-          ))}
-        </div>
+          </article>
+        ))}
       </div>
-    </>
-  );
-};
+    </div>
+  </>
+);
 
-const SafariWindow = WindowWrapper(Safari, "safari");
-
-export default SafariWindow;
+export default WindowWrapper(Safari, "safari", "Blog");

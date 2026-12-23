@@ -178,7 +178,7 @@ const TextPressure: React.FC<TextPressureProps> = ({
       <style>{`
         @import url('${fontUrl}');
 
-        .flex {
+        .text-pressure-flex {
           display: flex;
           justify-content: space-between;
         }
@@ -203,9 +203,9 @@ const TextPressure: React.FC<TextPressureProps> = ({
         }
       `}</style>
     );
-  }, [fontFamily, fontUrl, flex, stroke, textColor, strokeColor]);
+  }, [fontUrl, textColor, strokeColor]);
 
-  const dynamicClassName = [className, flex ? 'flex' : '', stroke ? 'stroke' : ''].filter(Boolean).join(' ');
+  const dynamicClassName = [className, flex ? 'text-pressure-flex' : '', stroke ? 'stroke' : ''].filter(Boolean).join(' ');
 
   return (
     <div

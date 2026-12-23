@@ -1,68 +1,49 @@
+import Home from "@/components/Home";
 import TextPressure from "@/components/TextPressure";
 import TextType from "@/components/TextType";
+import Contact from "@/Windows/Contact";
+import Finder from "@/Windows/Finder";
+import Imager from "@/Windows/Imager";
+import Photos from "@/Windows/Photos";
+import { ResumeDAWindow, ResumeWindow } from "@/Windows/Resume";
 import Safari from "@/Windows/Safari";
 import Terminal from "@/Windows/Terminal";
-import Resume from "@/Windows/Resume";
-import ResumeDA from "@/Windows/ResumeDA";
-import Finder from "@/Windows/Finder";
 import Text from "@/Windows/Text";
-import Imager from "@/Windows/Imager";
-import Contact from "@/Windows/Contact";
-import Home from "@/components/Home";
+import { profile } from "@/data/portfolio";
 
-const page = () => {
-  return (
-    <div style={{ position: "relative", width: "100vw", height: "100vh", overflow: "hidden" }}>
-      
-      
-    
-      
-      <div
-        style={{
-          position: "absolute",
-          top: "50%",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-          width: "30vw",
-          textAlign: "center",
-        }}
-      >
-        <TextPressure 
-          text="Hello!"
-          flex
-          alpha={false}
-          stroke={false}
-          width = {true}
-          weight = {false}
-          italic
-          textColor="#ffffff"
-          strokeColor="#5227FF"
-          minFontSize={40}
-        />
-        <TextType
-          text={["I am Karan,", "This is my Portfolio.", "Happy coding!", "This portfolio is like mac OS,", "Explore and have fun"]}
-          typingSpeed={75}
-          pauseDuration={1500}
-          showCursor
-          cursorCharacter="_"
-          deletingSpeed={50}
-          cursorBlinkDuration={0.5}
-          className="text-type--hero"
-        />
+const page = () => (
+  <>
+    <main id="desktop">
+      <div className="hero">
+        <TextPressure text={profile.greeting} width weight={false} italic textColor="#ffffff" minFontSize={40} />
+        <p className="sr-only">
+          {profile.name}, {profile.role}. {profile.description}
+        </p>
+        <div aria-hidden>
+          <TextType
+            text={profile.taglines}
+            typingSpeed={75}
+            pauseDuration={1500}
+            deletingSpeed={50}
+            cursorCharacter="_"
+            className="text-type--hero"
+          />
+        </div>
       </div>
 
-      <Terminal />
-      <Safari />
-      <Resume />
-      <ResumeDA/>
-      <Finder />
-      <Text />
-      <Imager />
-      <Contact />
-
       <Home />
-    </div>
-  );
-};
+    </main>
+
+    <Terminal />
+    <Safari />
+    <ResumeWindow />
+    <ResumeDAWindow />
+    <Finder />
+    <Text />
+    <Imager />
+    <Photos />
+    <Contact />
+  </>
+);
 
 export default page;

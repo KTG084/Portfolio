@@ -1,27 +1,19 @@
-import useWindowStore from "@/store/window";
-import React from "react";
-type WindowKey =
-  | "finder"
-  | "contact"
-  | "resume"
-  | "resumeDA"
-  | "safari"
-  | "photos"
-  | "terminal"
-  | "txtfile"
-  | "imgfile";
-  
-type WindowControlProps = {
-  target: WindowKey;
-};
+import useWindowStore, { type WindowKey } from "@/store/window";
 
-const WindowControl = ({ target }: WindowControlProps) => {
-  const { closeWindow } = useWindowStore();
+const WindowControl = ({ target }: { target: WindowKey }) => {
+  const { closeWindow, minimizeWindow, toggleMaximize } = useWindowStore.getState();
+
   return (
-    <div id="window-controls">
-      <div className="close" onClick={() => closeWindow(target)} />
-      <div className="minimize"/>
-      <div className="maximize"/>
+    <div className="window-controls">
+      <button type="button" className="close" aria-label="Close" onClick={() => closeWindow(target)}>
+        <span aria-hidden>×</span>
+      </button>
+      <button type="button" className="minimize" aria-label="Minimize" onClick={() => minimizeWindow(target)}>
+        <span aria-hidden>–</span>
+      </button>
+      <button type="button" className="maximize" aria-label="Full screen" onClick={() => toggleMaximize(target)}>
+        <span aria-hidden>+</span>
+      </button>
     </div>
   );
 };
