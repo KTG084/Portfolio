@@ -1,10 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
+import type { ImageNode, TextNode } from "@/lib/files";
 
 const INITIAL_Z_INDEX = 1000;
 
-type WindowKey =
+export type WindowKey =
   | "finder"
   | "contact"
   | "resume"
@@ -15,62 +15,99 @@ type WindowKey =
   | "txtfile"
   | "imgfile";
 
-type WindowState = {
-  isOpen: boolean;
-  zIndex: number;
-  data: any;
-};
+const WINDOW_KEYS: WindowKey[] = [
+  "finder",
+  "contact",
+  "resume",
+  "resumeDA",
+  "safari",
+  "photos",
+  "terminal",
+  "txtfile",
+  "imgfile",
+];
 
-type Windows = Record<WindowKey, WindowState>;
+export type WindowState = {
+  isOpen: boolean;
+  isMinimized: boolean;
+  isMaximized: boolean;
+  zIndex: number;
+};
 
 type Store = {
-  windows: Windows;
+  windows: Record<WindowKey, WindowState>;
+  textFile: TextNode | null;
+  imageFile: ImageNode | null;
   nextZIndex: number;
-  openWindow: (windowKey: WindowKey, data?: any) => void;
-  closeWindow: (windowKey: WindowKey) => void;
-  focusWindow: (windowKey: WindowKey) => void;
+  openWindow: (key: WindowKey) => void;
+  openText: (file: TextNode) => void;
+  openImage: (file: ImageNode) => void;
+  closeWindow: (key: WindowKey) => void;
+  focusWindow: (key: WindowKey) => void;
+  minimizeWindow: (key: WindowKey) => void;
+  toggleMaximize: (key: WindowKey) => void;
 };
 
-const WINDOW_CONFIG: Windows = {
-  finder: { isOpen: false, zIndex: INITIAL_Z_INDEX, data: null },
-  contact: { isOpen: false, zIndex: INITIAL_Z_INDEX, data: null },
-  resume: { isOpen: false, zIndex: INITIAL_Z_INDEX, data: null },
-  resumeDA: { isOpen: false, zIndex: INITIAL_Z_INDEX, data: null },
-  safari: { isOpen: false, zIndex: INITIAL_Z_INDEX, data: null },
-  photos: { isOpen: false, zIndex: INITIAL_Z_INDEX, data: null },
-  terminal: { isOpen: false, zIndex: INITIAL_Z_INDEX, data: null },
-  txtfile: { isOpen: false, zIndex: INITIAL_Z_INDEX, data: null },
-  imgfile: { isOpen: false, zIndex: INITIAL_Z_INDEX, data: null },
-};
+const closed = (): WindowState => ({
+  isOpen: false,
+  isMinimized: false,
+  isMaximized: false,
+  zIndex: INITIAL_Z_INDEX,
+});
 
 const useWindowStore = create<Store>()(
-  immer((set) => ({
-    windows: WINDOW_CONFIG,
+  immer((set, get) => ({
+    windows: Object.fromEntries(WINDOW_KEYS.map((k) => [k, closed()])) as Record<WindowKey, WindowState>,
+    textFile: null,
+    imageFile: null,
     nextZIndex: INITIAL_Z_INDEX + 1,
 
-    openWindow: (windowKey, data = null) =>
+    openWindow: (key) =>
       set((state) => {
-        const win = state.windows[windowKey];
+        const win = state.windows[key];
         win.isOpen = true;
-        win.zIndex = state.nextZIndex;
-        win.data = data ?? win.data;
-        state.nextZIndex++;
-      }),
-
-    closeWindow: (windowKey) =>
-      set((state) => {
-        const win = state.windows[windowKey];
-        win.isOpen = false;
-        win.zIndex = INITIAL_Z_INDEX;
-        win.data = null;
-      }),
-
-    focusWindow: (windowKey) =>
-      set((state) => {
-        const win = state.windows[windowKey];
+        win.isMinimized = false;
         win.zIndex = state.nextZIndex++;
       }),
-  }))
+
+    openText: (file) => {
+      set({ textFile: file });
+      get().openWindow("txtfile");
+    },
+
+    openImage: (file) => {
+      set({ imageFile: file });
+      get().openWindow("imgfile");
+    },
+
+    closeWindow: (key) =>
+      set((state) => {
+        state.windows[key] = closed();
+      }),
+
+    focusWindow: (key) =>
+      set((state) => {
+        const win = state.windows[key];
+        if (win.zIndex !== state.nextZIndex - 1) win.zIndex = state.nextZIndex++;
+      }),
+
+    minimizeWindow: (key) =>
+      set((state) => {
+        state.windows[key].isMinimized = true;
+      }),
+
+    toggleMaximize: (key) =>
+      set((state) => {
+        const win = state.windows[key];
+        win.isMaximized = !win.isMaximized;
+      }),
+  })),
 );
+
+/** The visible window on top, or null when the desktop is clear. */
+export const topWindow = (windows: Record<WindowKey, WindowState>): WindowKey | null => {
+  const visible = WINDOW_KEYS.filter((k) => windows[k].isOpen && !windows[k].isMinimized);
+  return visible.sort((a, b) => windows[b].zIndex - windows[a].zIndex)[0] ?? null;
+};
 
 export default useWindowStore;

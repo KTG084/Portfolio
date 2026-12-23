@@ -1,101 +1,118 @@
-import useWindowStore from "@/store/window";
+"use client";
+
+import { useEffect, useRef, type ComponentType } from "react";
 import { useGSAP } from "@gsap/react";
-import { useLayoutEffect, useRef, ComponentType } from "react";
+import clsx from "clsx";
 import { gsap, Draggable } from "@/lib/gsap";
+import useWindowStore, { type WindowKey } from "@/store/window";
 
-type WindowKey =
-  | "finder"
-  | "contact"
-  | "resume"
-  | "resumeDA"
-  | "safari"
-  | "photos"
-  | "terminal"
-  | "txtfile"
-  | "imgfile";
+const MENU_BAR = 36;
+const DOCK = 92;
+const EDGE = 12;
 
-gsap.registerPlugin(Draggable);
+let cascade = 0;
 
-const WindowWrapper = <P extends object>(
-  Component: ComponentType<P>,
-  windowKey: WindowKey
-) => {
+const isPhone = () => window.matchMedia("(max-width: 639px)").matches;
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Centre the window with a small cascade, and always keep it fully on screen. */
+const place = (el: HTMLElement) => {
+  const step = (cascade++ % 5) * 26 - 52;
+  const fit = (value: number, min: number, max: number) => Math.max(min, Math.min(value, Math.max(min, max)));
+  const { offsetWidth: w, offsetHeight: h } = el;
+  const freeHeight = window.innerHeight - MENU_BAR - DOCK;
+  el.style.left = `${fit((window.innerWidth - w) / 2 + step, EDGE, window.innerWidth - w - EDGE)}px`;
+  el.style.top = `${fit(MENU_BAR + (freeHeight - h) / 2 + step, MENU_BAR + EDGE, window.innerHeight - DOCK - h)}px`;
+};
+
+const WindowWrapper = <P extends object>(Component: ComponentType<P>, windowKey: WindowKey, label: string) => {
   const Wrapped = (props: P) => {
-    const { focusWindow, windows } = useWindowStore();
-
-    const windowState = windows[windowKey];
-    const { isOpen, zIndex } = windowState;
-
+    const { isOpen, isMinimized, isMaximized, zIndex } = useWindowStore((s) => s.windows[windowKey]);
+    const focusWindow = useWindowStore((s) => s.focusWindow);
     const ref = useRef<HTMLElement | null>(null);
-    const prevIsOpenRef = useRef(false);
-
-    useGSAP(() => {
-      const el = ref.current;
-      if (!el || !isOpen) return;
-
-      el.style.display = "block";
-
-      gsap.fromTo(
-        el,
-        { scale: 0.8, opacity: 0, y: 40 },
-        { scale: 1, opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }
-      );
-    }, [isOpen]);
+    const shown = useRef({ open: false, minimized: false });
 
     useGSAP(() => {
       const el = ref.current;
       if (!el) return;
+      const was = shown.current;
+      shown.current = { open: isOpen, minimized: isMinimized };
+      const seconds = (n: number) => (reducedMotion() ? 0 : n);
+      gsap.killTweensOf(el);
 
-      const [instance] = Draggable.create(el, {
-        onPress: () => focusWindow(windowKey),
-      });
-
-      return () => instance.kill();
-    }, []);
-
-    useLayoutEffect(() => {
-      const el = ref.current;
-      if (!el) return;
-
-      if (isOpen && !prevIsOpenRef.current) {
-        const padding = 80;
-        const maxX = window.innerWidth - el.offsetWidth - padding;
-        const maxY = window.innerHeight - el.offsetHeight - padding;
-
-        const randomX = padding + Math.random() * Math.max(0, maxX - padding);
-        const randomY = padding + Math.random() * Math.max(0, maxY - padding);
-
-        el.style.top = `${randomY}px`;
-        el.style.left = `${randomX}px`;
-        el.style.transform = "none";
+      if (!isOpen) {
+        gsap.set(el, { display: "none" });
+        return;
       }
 
-      el.style.display = isOpen ? "block" : "none";
-      prevIsOpenRef.current = isOpen;
-    }, [isOpen]);
+      if (isMinimized) {
+        gsap.to(el, {
+          scale: 0.15,
+          opacity: 0,
+          transformOrigin: "50% 100%",
+          duration: seconds(0.3),
+          ease: "power2.in",
+          onComplete: () => void gsap.set(el, { display: "none" }),
+        });
+        return;
+      }
+
+      gsap.set(el, { display: "flex" });
+      if (!was.open) {
+        gsap.set(el, { x: 0, y: 0, scale: 1 });
+        place(el);
+      }
+      if (!was.open || was.minimized) {
+        gsap.fromTo(
+          el,
+          { scale: was.minimized ? 0.15 : 0.92, opacity: 0, transformOrigin: was.minimized ? "50% 100%" : "50% 50%" },
+          { scale: 1, opacity: 1, duration: seconds(0.32), ease: "power3.out" },
+        );
+      }
+    }, [isOpen, isMinimized]);
+
+    // Dragging is limited to the title bar, so text inside windows can be selected.
+    // A plain effect, because useGSAP's cleanup would also rewind the window's position.
+    useEffect(() => {
+      const el = ref.current;
+      const header = el?.querySelector(".window-header");
+      if (!el || !header || !isOpen || isMaximized || isPhone()) return;
+
+      const [drag] = Draggable.create(el, {
+        trigger: header,
+        zIndexBoost: false,
+        onPress() {
+          // The title bar can never leave the screen.
+          const { offsetLeft: l, offsetTop: t, offsetWidth: w } = el;
+          this.applyBounds({
+            minX: 120 - w - l,
+            maxX: window.innerWidth - 120 - l,
+            minY: MENU_BAR - t,
+            maxY: window.innerHeight - DOCK - 40 - t,
+          });
+        },
+      });
+      return () => {
+        drag.kill();
+      };
+    }, [isOpen, isMaximized]);
 
     return (
       <section
         id={windowKey}
         ref={ref}
-        style={{
-          zIndex,
-          top: "50%",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-          display: "none"
-        }}
-        className="absolute"
+        role="dialog"
+        aria-label={label}
+        onPointerDownCapture={() => focusWindow(windowKey)}
+        style={{ zIndex, display: "none" }}
+        className={clsx("window", isMaximized && "is-maximized")}
       >
         <Component {...props} />
       </section>
     );
   };
 
-  Wrapped.displayName = `WindowWrapper(${
-    Component.displayName || Component.name || "Component"
-  })`;
-
+  Wrapped.displayName = `WindowWrapper(${Component.displayName || Component.name || "Component"})`;
   return Wrapped;
 };
 
